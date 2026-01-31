@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>نظام الجوهرة للمناديب</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="الجوهرة">
+<meta name="theme-color" content="#0b5394">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<style>
+    :root { --primary: #0b5394; --success: #28a745; --danger: #dc3545; --warning: #ffc107; --dark: #2c3e50; }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; margin: 0; padding: 10px; direction: rtl; }
+    .container { max-width: 600px; margin: 10px auto; background: #fff; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 5px solid var(--primary); }
+    
+    #login { background: linear-gradient(135deg, var(--primary), #1e3a5f); color: white; text-align: center; border: none; }
+    #login input { border: none; padding: 15px; border-radius: 30px; margin-bottom: 15px; text-align: center; font-size: 20px; width: 85%; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); outline: none; }
+    
+    .header-info { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 10px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; border: 1px solid #eee; }
+    input, select { width: 100%; padding: 12px; margin-top: 10px; border-radius: 10px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; outline: none; }
+    
+    .change-box { background: #fff3cd; border: 2px dashed #ffc107; padding: 15px; border-radius: 10px; margin-top: 15px; text-align: center; }
+    .change-box span { font-size: 26px; font-weight: bold; color: #856404; }
+
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+    button { padding: 15px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; color: #fff; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    button:active { transform: scale(0.95); }
+    .full { width: 100%; margin-top: 10px; }
+    .hidden { display: none; }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; background: #fff; }
+    th, td { border: 1px solid #eee; padding: 10px; text-align: center; }
+    th { background: var(--primary); color: white; }
+    
+    .footer { text-align: center; margin-top: 20px; font-size: 11px; color: #888; border-top: 1px solid #eee; padding-top: 10px; }
+    .action-btns { display: flex; gap: 5px; justify-content: center; }
+    .summary-box { background: #eef2f7; padding: 10px; border-radius: 10px; margin-top: 10px; font-size: 14px; border-right: 5px solid var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="container" id="login">
+    <i class="fas fa-gem fa-4x" style="color:#ffd700; margin-bottom: 15px;"></i>
+    <h2 style="margin: 5px 0;">نظام الجوهرة المشعة</h2>
+    <input type="password" id="pass" placeholder="أدخل رمز الدخول">
+    <button style="background:#ffd700; color: #0b5394;" class="full" onclick="login()">دخول</button>
+</div>
+
+<div class="container hidden" id="app">
+    <div class="header-info">
+        <span id="welcomeMsg">المندوب: ...</span>
+        <div>
+            <span id="liveClock" style="margin-left: 10px;">00:00:00</span>
+            <i class="fas fa-cog" style="cursor:pointer; color:var(--primary);" onclick="showSettings()"></i>
+        </div>
+    </div>
+    
+    <div id="workerDiv">
+        <input id="worker" placeholder="سجل اسم المندوب لبدء الوردية">
+        <button style="background: var(--primary)" class="full" onclick="startShift()">بدء المهمة</button>
+    </div>
+
+    <div id="mainActions" class="hidden">
+        <div style="background: #f9f9f9; padding: 10px; border-radius: 10px;">
+            <input id="amount" type="number" placeholder="قيمة الطلب الإجمالية" oninput="calcChange()">
+            <input id="received" type="number" placeholder="المبلغ المستلم من الزبون" oninput="calcChange()">
+            <div id="changeResult" class="change-box hidden">الباقي: <span id="changeAmount">0</span> ريال</div>
+            <input id="client" placeholder="اسم العميل (إلزامي للدين)">
+        </div>
+
+        <div class="btn-grid">
+            <button style="background: var(--success)" onclick="add('كاش')">كاش</button>
+            <button style="background: var(--primary)" onclick="add('شبكة')">شبكة</button>
+            <button style="background: #6f42c1" onclick="add('تحويل')">تحويل</button>
+            <button style="background: var(--danger)" onclick="add('دين')">دين</button>
+        </div>
+
+        <div style="margin-top:20px;">
+            <button class="full" style="background: var(--dark)" onclick="showData()">مراجعة اليوم (حسب المندوب)</button>
+            <button class="full" style="background: #5b6e84" onclick="showReport()">التقرير الشهري العام</button>
+            <button class="full" style="background: var(--warning); color:#000" onclick="changeWorker()">تبديل المندوب</button>
+        </div>
+    </div>
+</div>
+
+<div class="container hidden" id="settingsView">
+    <h3>إعدادات الرموز</h3>
+    <input type="password" id="setLoginPass" placeholder="رمز الدخول الجديد">
+    <input type="password" id="setAdminPass" placeholder="رمز المدير الجديد">
+    <input type="password" id="setEditPass" placeholder="رمز التعديل الجديد">
+    <button class="full" style="background:var(--success)" onclick="saveNewPass()">حفظ</button>
+    <button class="full" style="background:#6c757d" onclick="back()">رجوع</button>
+</div>
+
+<div class="container hidden" id="view"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+let passLogin = localStorage.getItem("alj_passLogin") || "1111";
+let passAdmin = localStorage.getItem("alj_passAdmin") || "9999";
+let passEdit = localStorage.getItem("alj_passEdit") || "9999";
+let daily = JSON.parse(localStorage.getItem("alj_daily")) || [];
+let monthly = JSON.parse(localStorage.getItem("alj_monthly")) || [];
+let currentWorker = "";
+
+setInterval(() => { document.getElementById('liveClock').innerText = new Date().toLocaleTimeString("ar-SA"); }, 1000);
+
+function login(){
+    let p = document.getElementById("pass").value;
+    if(p === passLogin || p === passAdmin){
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+    } else { alert("رمز الدخول خطأ!"); }
+}
+
+function startShift(){
+    let w = document.getElementById("worker").value.trim();
+    if(!w) return alert("سجل الاسم");
+    currentWorker = w;
+    document.getElementById("workerDiv").classList.add("hidden");
+    document.getElementById("mainActions").classList.remove("hidden");
+    document.getElementById("welcomeMsg").innerText = "المندوب: " + currentWorker;
+}
+
+function calcChange(){
+    let total = parseFloat(document.getElementById("amount").value) || 0;
+    let rec = parseFloat(document.getElementById("received").value) || 0;
+    let resDiv = document.getElementById("changeResult");
+    if(rec > total && total > 0){
+        resDiv.classList.remove("hidden");
+        document.getElementById("changeAmount").innerText = (rec - total).toFixed(2);
+    } else { resDiv.classList.add("hidden"); }
+}
+
+function add(type){
+    let a = parseFloat(document.getElementById("amount").value);
+    let c = document.getElementById("client").value.trim() || "عميل عام";
+    if(!a) return alert("أدخل المبلغ");
+    if(type === "دين" && c === "عميل عام") return alert("سجل اسم الزبون للدين");
+    
+    daily.push({ type, worker: currentWorker, client: c, amount: a, time: new Date().toLocaleTimeString("ar-SA"), date: new Date().toLocaleDateString("ar-SA") });
+    monthly.push({ type, worker: currentWorker, client: c, amount: a, time: new Date().toLocaleTimeString("ar-SA"), date: new Date().toLocaleDateString("ar-SA") });
+    saveData();
+    document.getElementById("amount").value = ""; document.getElementById("received").value = "";
+    document.getElementById("client").value = ""; document.getElementById("changeResult").classList.add("hidden");
+    alert("تم الحفظ");
+}
+
+function saveData(){
+    localStorage.setItem("alj_daily", JSON.stringify(daily));
+    localStorage.setItem("alj_monthly", JSON.stringify(monthly));
+}
+
+function renderView(data, title, isDaily){
+    const v = document.getElementById("view");
+    document.getElementById("app").classList.add("hidden");
+    v.classList.remove("hidden");
+    
+    let workers = [...new Set(data.map(item => item.worker))];
+    let options = workers.map(w => `<option value="${w}">${w}</option>`).join("");
+
+    v.innerHTML = `<h3>${title}</h3>
+        <label>تصفية حسب المندوب لحسابه:</label>
+        <select id="workerFilter" onchange="filterWorkerData('${title}', ${isDaily})">
+            <option value="all">كل المناديب</option>
+            ${options}
+        </select>
+        <div id="filteredContent"></div>`;
+    
+    filterWorkerData(title, isDaily);
+}
+
+function filterWorkerData(title, isDaily) {
+    let data = isDaily ? daily : monthly;
+    let selected = document.getElementById("workerFilter").value;
+    let filtered = selected === "all" ? data : data.filter(r => r.worker === selected);
+    
+    let sums = {"كاش":0, "شبكة":0, "تحويل":0, "دين":0};
+    filtered.forEach(r => sums[r.type] += r.amount);
+    let totalAll = sums["كاش"] + sums["شبكة"] + sums["تحويل"] + sums["دين"];
+
+    let html = `<div class="summary-box">
+        <b>حساب ( ${selected === 'all' ? 'الكل' : selected} ):</b><br>
+        كاش: ${sums["كاش"]} | شبكة: ${sums["شبكة"]} | تحويل: ${sums["تحويل"]} | دين: ${sums["دين"]} <br>
+        <b>الإجمالي: ${totalAll} ريال</b>
+    </div>
+    <table border="1"><tr><th>المندوب</th><th>العميل</th><th>المبلغ</th><th>إجراء</th></tr>`;
+    
+    filtered.forEach((r, index) => {
+        html += `<tr><td>${r.worker}</td><td>${r.client}</td><td>${r.amount}</td>
+        <td class="action-btns">
+            <button style="background:var(--warning);color:#000;padding:5px;font-size:10px" onclick="editItem(${index}, ${isDaily})">تعديل</button>
+            <button style="background:var(--danger);color:#fff;padding:5px;font-size:10px" onclick="deleteItem(${index}, ${isDaily})">حذف</button>
+        </td></tr>`;
+    });
+    html += `</table>
+        <button class="full" style="background:var(--success)" onclick="printPDF(${isDaily})">طباعة PDF احترافي</button>
+        <button class="full" style="background:var(--danger)" onclick="${isDaily ? 'resetDay()' : 'resetMonth()'}">تصفير</button>
+        <button class="full" style="background:#6c757d" onclick="back()">رجوع</button>`;
+    
+    document.getElementById("filteredContent").innerHTML = html;
+}
+
+function deleteItem(i, isDaily){
+    if(prompt("رمز الحذف:") === passEdit){
+        if(isDaily) daily.splice(i, 1); else monthly.splice(i, 1);
+        saveData(); filterWorkerData("", isDaily);
+    }
+}
+
+function editItem(i, isDaily){
+    if(prompt("رمز التعديل:") === passEdit){
+        let v = prompt("المبلغ الجديد:");
+        if(v){ if(isDaily) daily[i].amount = parseFloat(v); else monthly[i].amount = parseFloat(v);
+        saveData(); filterWorkerData("", isDaily); }
+    }
+}
+
+function printPDF(isDaily){
+    const source = isDaily ? daily : monthly;
+    const selected = document.getElementById("workerFilter").value;
+    const filtered = selected === "all" ? source : source.filter(r => r.worker === selected);
+    
+    if(filtered.length === 0) return alert("لا توجد بيانات للطباعة");
+
+    // تجهيز الإحصائيات العامة
+    const totalSums = {"كاش":0, "شبكة":0, "تحويل":0, "دين":0};
+    filtered.forEach(r => totalSums[r.type] += r.amount);
+    const totalGrand = totalSums["كاش"] + totalSums["شبكة"] + totalSums["تحويل"] + totalSums["دين"];
+
+    let temp = document.createElement("div");
+    temp.style.padding = "20px";
+    temp.style.direction = "rtl";
+    temp.style.fontFamily = "'Segoe UI', Tahoma, sans-serif";
+
+    let html = `
+        <div style="text-align:center; border-bottom:2px solid #0b5394; padding-bottom:10px; margin-bottom:20px;">
+            <h1 style="color:#0b5394; margin:0;">نظام الجوهرة للمواد الغذائية</h1>
+            <p style="margin:5px 0;">تقرير مبيعات: ${isDaily ? 'اليوم' : 'الشهر'} | التاريخ: ${new Date().toLocaleDateString("ar-SA")}</p>
+        </div>
+        
+        <h3 style="background:#0b5394; color:white; padding:8px; border-radius:5px;">الملخص المالي (${selected === 'all' ? 'جميع المناديب' : selected})</h3>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:20px; text-align:center;" border="1">
+            <tr style="background:#f2f2f2;">
+                <th>كاش</th><th>شبكة</th><th>تحويل</th><th>دين</th><th style="background:#0b5394; color:white;">الإجمالي العام</th>
+            </tr>
+            <tr>
+                <td>${totalSums["كاش"]}</td><td>${totalSums["شبكة"]}</td><td>${totalSums["تحويل"]}</td><td>${totalSums["دين"]}</td>
+                <td style="font-weight:bold; font-size:16px; color:#0b5394;">${totalGrand} ريال</td>
+            </tr>
+        </table>`;
+
+    // إذا كان "كل المناديب" أظهر جدول تفصيلي لكل مندوب
+    if(selected === "all"){
+        const workerStats = {};
+        filtered.forEach(r => {
+            if(!workerStats[r.worker]) workerStats[r.worker] = {"كاش":0, "شبكة":0, "تحويل":0, "دين":0, "total":0};
+            workerStats[r.worker][r.type] += r.amount;
+            workerStats[r.worker]["total"] += r.amount;
+        });
+
+        html += `<h3 style="background:#2c3e50; color:white; padding:8px; border-radius:5px;">تفاصيل حسابات كل مندوب</h3>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:12px;" border="1">
+            <tr style="background:#eee;">
+                <th>اسم المندوب</th><th>كاش</th><th>شبكة</th><th>تحويل</th><th>دين</th><th>المجموع</th>
+            </tr>`;
+        for(let w in workerStats){
+            html += `<tr>
+                <td style="font-weight:bold;">${w}</td>
+                <td>${workerStats[w]["كاش"]}</td><td>${workerStats[w]["شبكة"]}</td>
+                <td>${workerStats[w]["تحويل"]}</td><td>${workerStats[w]["دين"]}</td>
+                <td style="background:#f9f9f9; font-weight:bold;">${workerStats[w]["total"]}</td>
+            </tr>`;
+        }
+        html += `</table>`;
+    }
+
+    html += `<h3 style="background:#2c3e50; color:white; padding:8px; border-radius:5px;">سجل العمليات التفصيلي</h3>
+        <table style="width:100%; border-collapse:collapse; font-size:11px;" border="1">
+            <tr style="background:#f2f2f2;">
+                <th>الوقت</th><th>المندوب</th><th>العميل</th><th>النوع</th><th>المبلغ</th>
+            </tr>
+            ${filtered.map(r => `<tr><td>${r.time}</td><td>${r.worker}</td><td>${r.client}</td><td>${r.type}</td><td>${r.amount}</td></tr>`).join("")}
+        </table>
+        <div style="margin-top:30px; text-align:left; font-size:10px; color:#888;">طبع بواسطة نظام الجوهرة الذكي</div>`;
+
+    temp.innerHTML = html;
+    
+    const opt = {
+        margin: 10,
+        filename: `تقرير_الجوهرة_${selected}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    html2pdf().from(temp).set(opt).save();
+}
+
+function showData(){ renderView(daily, "مبيعات اليوم", true); }
+function showReport(){ renderView(monthly, "تقرير الشهر", false); }
+function showSettings(){ if(prompt("رمز المدير:") === passAdmin){ document.getElementById("app").classList.add("hidden"); document.getElementById("settingsView").classList.remove("hidden"); } }
+function saveNewPass(){
+    let nl = document.getElementById("setLoginPass").value;
+    let na = document.getElementById("setAdminPass").value;
+    let ne = document.getElementById("setEditPass").value;
+    if(nl) { passLogin = nl; localStorage.setItem("alj_passLogin", nl); }
+    if(na) { passAdmin = na; localStorage.setItem("alj_passAdmin", na); }
+    if(ne) { passEdit = ne; localStorage.setItem("alj_passEdit", ne); }
+    alert("تم الحفظ"); back();
+}
+function back(){ document.getElementById("view").classList.add("hidden"); document.getElementById("settingsView").classList.add("hidden"); document.getElementById("app").classList.remove("hidden"); }
+function resetDay(){ if(prompt("رمز المدير:") === passAdmin){ daily=[]; saveData(); back(); } }
+function resetMonth(){ if(prompt("رمز المدير:") === passAdmin){ monthly=[]; saveData(); back(); } }
+function changeWorker(){ currentWorker=""; document.getElementById("workerDiv").classList.remove("hidden"); document.getElementById("mainActions").classList.add("hidden"); }
+</script>
+</body>
+</html>
